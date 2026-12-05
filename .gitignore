@@ -1,0 +1,16 @@
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+coverage/
+allure-results/
+allure-report/
+*.log
+.DS_Store
+.idea/
+.vscode/
+
+# Environment files
+.env.*
+!.env.example

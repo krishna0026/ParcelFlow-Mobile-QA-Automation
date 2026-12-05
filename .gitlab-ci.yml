@@ -1,0 +1,43 @@
+stages:
+  - validate
+  - api-test
+  - performance
+
+backend-tests:
+  stage: validate
+  image: python:3.12
+  before_script:
+    - cd backend
+    - pip install -r requirements.txt
+  script:
+    - pytest -q
+
+api-postman:
+  stage: api-test
+  image: postman/newman:alpine
+  services:
+    - name: postgres:16-alpine
+      alias: db
+  script:
+    - echo "TODO: start the API service in the GitLab job or use a deployed test environment."
+    - echo "Then run newman with the ParcelFlow collection and a configured baseUrl."
+  rules:
+    - if: '$CI_COMMIT_BRANCH'
+
+# Mobile UI execution requires a runner with Android SDK/emulator and Appium configured.
+mobile-ui:
+  stage: api-test
+  image: node:20
+  script:
+    - cd automation
+    - npm ci
+    - npx wdio run wdio.conf.ts
+  when: manual
+  allow_failure: true
+
+performance-smoke:
+  stage: performance
+  image: grafana/k6:latest
+  script:
+    - k6 run performance/k6/tracking-smoke.js
+  when: manual

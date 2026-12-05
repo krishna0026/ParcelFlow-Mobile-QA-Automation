@@ -1,0 +1,98 @@
+{
+  "info": {
+    "name": "ParcelFlow API",
+    "description": "Smoke and negative API checks for the ParcelFlow demo backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health check",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Service is healthy', () => pm.expect(pm.response.json().status).to.eql('ok'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create shipment",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"recipient\":\"Alex Novak\",\"destination\":\"Prague 1, Czechia\"}"
+        },
+        "url": "{{baseUrl}}/api/v1/shipments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+              "const data = pm.response.json();",
+              "pm.test('Tracking code is generated', () => pm.expect(data.tracking_code).to.match(/^PF-/));",
+              "pm.environment.set('trackingCode', data.tracking_code);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Track shipment",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/shipments/{{trackingCode}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Status is CREATED', () => pm.expect(pm.response.json().status).to.eql('CREATED'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown tracking code",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/shipments/PF-UNKNOWN"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
